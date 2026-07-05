@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bolivia: Dinámica Económica de Dólares y Presión Cambiaria</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: #0b0f19;
+            color: #c9d1d9;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            background-color: #111625;
+            border: 1px solid #21263d;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            color: #58a6ff;
+            font-size: 1.6rem;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: #8b949e;
+            font-size: 0.9rem;
+        }
+
+        /* --- ZONA DE GRÁFICOS --- */
+        .charts-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 900px) {
+            .charts-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-container {
+            background-color: #0d1117;
+            border: 1px solid #21263d;
+            border-radius: 6px;
+            padding: 15px;
+            position: relative;
+            height: 400px;
+        }
+
+        /* --- PANEL DE INFORMACIÓN EN VIVO --- */
+        #info-text {
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            color: #58a6ff;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95rem;
+            text-align: center;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        /* --- PANEL DE CONTROLES (SLIDERS) --- */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px 30px;
+            background-color: #0d1117;
+            padding: 20px;
+            border-radius: 6px;
+            border: 1px solid #21263d;
+        }
+
+        @media (max-width: 768px) {
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: #8b949e;
+            font-weight: 600;
+        }
+
+        .slider-label span.val {
+            color: #ff7b72;
+            font-family: monospace;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            background: #21263d;
+            accent-color: #58a6ff;
+            height: 6px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        /* --- BOTÓN REINICIAR --- */
+        .btn-container {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        #reset-btn {
+            background-color: #21263d;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            padding: 10px 24px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #reset-btn:hover {
+            background-color: #30363d;
+            border-color: #8b949e;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Bolivia: Modelo Macrodinámico Interactivo</h1>
+            <p>Evolución sistémica basada en la interacción depredador-presa (Fórmula Lotka-Volterra)</p>
+        </header>
+
+        <div class="charts-row">
+            <div class="chart-container">
+                <canvas id="chartTemporal"></canvas>
+            </div>
+            <div class="chart-container">
+                <canvas id="chartFase"></canvas>
+            </div>
+        </div>
+
+        <div id="info-text">Cargando telemetría...</div>
+
+        <div class="controls-grid">
+            <div class="slider-group">
+                <div class="slider-label"><span>alpha: Entrada de dólares</span><span id="v-alpha" class="val">0.25</span></div>
+                <input type="range" id="s-alpha" min="0.01" max="1.0" step="0.01" value="0.25">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label"><span>beta: Presión sobre dólares</span><span id="v-beta" class="val">0.08</span></div>
+                <input type="range" id="s-beta" min="0.01" max="0.5" step="0.01" value="0.08">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label"><span>delta: Crecimiento de presión</span><span id="v-delta" class="val">0.04</span></div>
+                <input type="range" id="s-delta" min="0.01" max="0.3" step="0.01" value="0.04">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label"><span>gamma: Estabilización cambiaria</span><span id="v-gamma" class="val">0.30</span></div>
+                <input type="range" id="s-gamma" min="0.01" max="1.0" step="0.01" value="0.30">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label"><span>Dólares Iniciales (x0)</span><span id="v-dolares0" class="val">10</span></div>
+                <input type="range" id="s-dolares0" min="1" max="30" step="1" value="10">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label"><span>Presión Inicial (y0)</span><span id="v-presion0" class="val">4</span></div>
+                <input type="range" id="s-presion0" min="1" max="30" step="1" value="4">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label"><span>Horizonte de Tiempo</span><span id="v-tiempo" class="val">60</span></div>
+                <input type="range" id="s-tiempo" min="20" max="150" step="5" value="60">
+            </div>
+
+            <div class="btn-container">
+                <button id="reset-btn" onclick="reiniciarParametros()">Reiniciar Simulación</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONSTANTES INICIALES POR DEFECTO ---
+        const DEFAULT = { alpha: 0.25, beta: 0.08, delta: 0.04, gamma: 0.30, d0: 10, p0: 4, tF: 60 };
+
+        // Estado global de la simulación
+        let tData = [], dolaresData = [], presionData = [], faseData = [];
+        let frameIndex = 0;
+        let chartTemporal, chartFase;
+
+        // --- INTEGRADOR NUMÉRICO RUNGE-KUTTA 4 (RK4) ---
+        function resolverModelo(alpha, beta, delta, gamma, d0, p0, tFinal) {
+            const pasos = 1000;
+            const dt = tFinal / pasos;
+            
+            let t = [];
+            let dol = [];
+            let pres = [];
+            let fas = [];
+
+            let x = d0;
+            let y = p0;
+
+            for (let i = 0; i <= pasos; i++) {
+                let currentTime = i * dt;
+                t.push(currentTime);
+                dol.push(x);
+                pres.push(y);
+                fas.push({ x: x, y: y });
+
+                // Cálculo de las constantes RK4
+                let k1x = alpha * x - beta * x * y;
+                let k1y = delta * x * y - gamma * y;
+
+                let x2 = x + 0.5 * dt * k1x;
+                let y2 = y + 0.5 * dt * k1y;
+                let k2x = alpha * x2 - beta * x2 * y2;
+                let k2y = delta * x2 * y2 - gamma * y2;
+
+                let x3 = x + 0.5 * dt * k2x;
+                let y3 = y + 0.5 * dt * k2y;
+                let k3x = alpha * x3 - beta * x3 * y3;
+                let k3y = delta * x3 * y3 - gamma * y3;
+
+                let x4 = x + dt * k3x;
+                let y4 = y + dt * k3y;
+                let k4x = alpha * x4 - beta * x4 * y4;
+                let k4y = delta * x4 * y4 - gamma * y4;
+
+                // Siguiente estado numérico
+                x += (dt / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
+                y += (dt / 6) * (k1y + 2 * k2y + 2 * k3y + k4y);
+            }
+
+            return { t, dol, pres, fas };
+        }
+
+        // --- INICIALIZAR CONFIGURACIÓN DE LOS GRÁFICOS (CHART.JS) ---
+        function inicializarGraficos() {
+            const ctxTemp = document.getElementById('chartTemporal').getContext('2d');
+            chartTemporal = new Chart(ctxTemp, {
+                type: 'line',
+                data: {
+                    labels: tData,
+                    datasets: [
+                        { label: 'Disponibilidad de dólares', data: dolaresData, borderColor: '#39d353', borderWidth: 2, pointRadius: 0 },
+                        { label: 'Presión económica/cambiaria', data: presionData, borderColor: '#f85149', borderWidth: 2, pointRadius: 0 },
+                        { label: 'Posición Dólares', data: [], backgroundColor: '#39d353', pointRadius: 6, pointHoverRadius: 6, showLine: false },
+                        { label: 'Posición Presión', data: [], backgroundColor: '#f85149', pointRadius: 6, pointHoverRadius: 6, showLine: false }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    animation: false,
+                    scales: {
+                        x: { type: 'linear', title: { display: true, text: 'Tiempo', color: '#8b949e' }, grid: { color: '#21263d' }, ticks: { color: '#8b949e' } },
+                        y: { title: { display: true, text: 'Índice', color: '#8b949e' }, grid: { color: '#21263d' }, ticks: { color: '#8b949e' } }
+                    },
+                    plugins: { legend: { labels: { color: '#c9d1d9' } } }
+                }
+            });
+
+            const ctxFase = document.getElementById('chartFase').getContext('2d');
+            chartFase = new Chart(ctxFase, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        { label: 'Trayectoria', data: faseData, borderColor: '#58a6ff', borderWidth: 2, showLine: true, pointRadius: 0 },
+                        { label: 'Estado actual', data: [{}], backgroundColor: '#ff7b72', pointRadius: 7 },
+                        { label: 'Punto de equilibrio', data: [{}], backgroundColor: '#ffd54f', pointRadius: 8, pointStyle: 'rectRot' }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    animation: false,
+                    scales: {
+                        x: { type: 'linear', title: { display: true, text: 'Disponibilidad de dólares', color: '#8b949e' }, grid: { color: '#21263d' }, ticks: { color: '#8b949e' } },
+                        y: { title: { display: true, text: 'Presión económica/cambiaria', color: '#8b949e' }, grid: { color: '#21263d' }, ticks: { color: '#8b949e' } }
+                    },
+                    plugins: { legend: { labels: { color: '#c9d1d9' } } }
+                }
+            });
+        }
+
+        // --- ACTUALIZAR CÁLCULOS CUANDO CAMBIAN LOS SLIDERS ---
+        function actualizarSimulacion() {
+            // Captura de valores de la interfaz
+            let alpha = parseFloat(document.getElementById('s-alpha').value);
+            let beta = parseFloat(document.getElementById('s-beta').value);
+            let delta = parseFloat(document.getElementById('s-delta').value);
+            let gamma = parseFloat(document.getElementById('s-gamma').value);
+            let d0 = parseFloat(document.getElementById('s-dolares0').value);
+            let p0 = parseFloat(document.getElementById('s-presion0').value);
+            let tF = parseFloat(document.getElementById('s-tiempo').value);
+
+            // Reflejar valores en etiquetas de texto
+            document.getElementById('v-alpha').innerText = alpha.toFixed(2);
+            document.getElementById('v-beta').innerText = beta.toFixed(2);
+            document.getElementById('v-delta').innerText = delta.toFixed(2);
+            document.getElementById('v-gamma').innerText = gamma.toFixed(2);
+            document.getElementById('v-dolares0').innerText = d0;
+            document.getElementById('v-presion0').innerText = p0;
+            document.getElementById('v-tiempo').innerText = tF;
+
+            // Recalcular matriz matemática
+            let res = resolverModelo(alpha, beta, delta, gamma, d0, p0, tF);
+            tData = res.t;
+            dolaresData = res.dol;
+            presionData = res.pres;
+            faseData = res.fas;
+
+            // Reiniciar puntero de la animación
+            frameIndex = 0;
+
+            // Límites visuales dinámicos (Escalado automático multiplicando el máximo por 1.2)
+            let maxVal = Math.max(...dolaresData, ...presionData) * 1.2;
+
+            // Actualizar Gráfico Temporal
+            chartTemporal.data.labels = tData;
+            chartTemporal.data.datasets[0].data = dolaresData;
+            chartTemporal.data.datasets[1].data = presionData;
+            chartTemporal.options.scales.x.max = tF;
+            chartTemporal.options.scales.y.max = maxVal;
+
+            // Actualizar Gráfico de Fase y Puntos de Equilibrio Estático
+            let eqX = gamma / delta;
+            let eqY = alpha / beta;
+
+            chartFase.data.datasets[0].data = faseData;
+            chartFase.data.datasets[2].data = [{ x: eqX, y: eqY }];
+            chartFase.options.scales.x.max = Math.max(...dolaresData) * 1.2;
+            chartFase.options.scales.y.max = Math.max(...presionData) * 1.2;
+
+            chartTemporal.update('none');
+            chartFase.update('none');
+        }
+
+        // --- ANIMACIÓN DEL CICLO DEL TIEMPO ---
+        function loopAnimacion() {
+            if (tData.length === 0) return;
+
+            if (frameIndex >= tData.length) {
+                frameIndex = 0; // Bucle continuo
+            }
+
+            let currT = tData[frameIndex];
+            let currD = dolaresData[frameIndex];
+            let currP = presionData[frameIndex];
+
+            // Inyectar coordenadas en los datasets de puntos móviles
+            chartTemporal.data.datasets[2].data = [{ x: currT, y: currD }];
+            chartTemporal.data.datasets[3].data = [{ x: currT, y: currP }];
+            chartFase.data.datasets[1].data = [{ x: currD, y: currP }];
+
+            chartTemporal.update('none');
+            chartFase.update('none');
+
+            // Leer sliders para los datos del cartel dinámico
+            let a = parseFloat(document.getElementById('s-alpha').value);
+            let b = parseFloat(document.getElementById('s-beta').value);
+            let d = parseFloat(document.getElementById('s-delta').value);
+            let g = parseFloat(document.getElementById('s-gamma').value);
+            
+            let eqX = g / d;
+            let eqY = a / b;
+
+            document.getElementById('info-text').innerText = 
+                `Tiempo: ${currT.toFixed(2)} | Dólares: ${currD.toFixed(2)} | Presión: ${currP.toFixed(2)} | ` +
+                `Equilibrio Teórico: [Dólares: ${eqX.toFixed(2)}, Presión: ${eqY.toFixed(2)}]`;
+
+            frameIndex += 3; // Salto coordinado idéntico al script de Python
+            requestAnimationFrame(loopAnimacion);
+        }
+
+        // --- FUNCIÓN DE RESETEO ---
+        function reiniciarParametros() {
+            document.getElementById('s-alpha').value = DEFAULT.alpha;
+            document.getElementById('s-beta').value = DEFAULT.beta;
+            document.getElementById('s-delta').value = DEFAULT.delta;
+            document.getElementById('s-gamma').value = DEFAULT.gamma;
+            document.getElementById('s-dolares0').value = DEFAULT.d0;
+            document.getElementById('s-presion0').value = DEFAULT.p0;
+            document.getElementById('s-tiempo').value = DEFAULT.tF;
+            actualizarSimulacion();
+        }
+
+        // --- CONECTAR ESCUCHADORES DE EVENTOS A LOS SLIDERS ---
+        const inputs = document.querySelectorAll('input[type="range"]');
+        inputs.forEach(input => input.addEventListener('input', actualizarSimulacion));
+
+        // Lanzamiento Inicial
+        inicializarGraficos();
+        actualizarSimulacion();
+        loopAnimacion();
+    </script>
+</body>
+</html>

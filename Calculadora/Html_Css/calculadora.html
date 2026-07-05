@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>SanaVida Digital - Generador de Números Pseudoaleatorios</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@500;600;700&display=swap');
+
+        :root {
+            --bg-main: #04060a;
+            --neon-cyan: #00f0ff;
+            --neon-glow: rgba(0, 240, 255, 0.25);
+            --deck-dark: #0d111a;
+            --deck-border: #1a2333;
+            --lcd-bg: #020407;
+            --key-bg: #121824;
+            --panel-side-bg: #090d16;
+        }
+
+        body {
+            margin: 0;
+            padding: 15px;
+            background-color: var(--bg-main);
+            color: #ffffff;
+            font-family: 'Rajdhani', sans-serif;
+            min-height: 100vh;           /* Al menos mide el alto de la pantalla */
+            height: auto !important;     /* Permite que se estire hacia abajo si hay datos */
+            width: 100vw;
+            overflow-y: auto !important;
+        }
+
+        /* ==========================================================================
+           1. PREMIUM HARDWARE DECK UNIT (Recreación exacta de image_8d99ba.jpg)
+           ========================================================================== */
+        .hardware-deck-master {
+            background: linear-gradient(145deg, #0f1422, #080b12);
+            border: 2px solid var(--deck-border);
+            border-radius: 16px;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 200px 1fr 340px 80px;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6), inset 0 1px 2px rgba(255,255,255,0.05);
+            position: relative;
+        }
+
+        /* Bloque Izquierdo: Logo dp. y Sub-Nav */
+        .deck-brand-zone {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .circle-logo-dp {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 2px solid #1c2638;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.5), 0 0 15px rgba(0, 240, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.6rem;
+            font-style: italic;
+            font-weight: 500;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 8px var(--neon-glow);
+            background: #06090e;
+        }
+
+        .deck-mini-nav {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .deck-nav-item {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.55rem;
+            letter-spacing: 1px;
+            color: #3b4b66;
+            cursor: pointer;
+            transition: color 0.2s;
+            text-transform: uppercase;
+        }
+        .deck-nav-item:hover, .deck-nav-item.active {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 5px var(--neon-glow);
+        }
+
+        /* Bloque Centro-Izquierdo: Pantalla LCD Digital */
+        .deck-lcd-cutout {
+            background-color: var(--lcd-bg);
+            border: 2px solid #141924;
+            border-radius: 6px;
+            height: 80px;
+            padding: 10px 15px;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            box-shadow: inset 0 4px 12px rgba(0,0,0,0.85);
+        }
+
+        .lcd-digital-text {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--neon-cyan);
+            letter-spacing: 2px;
+            text-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
+            text-transform: uppercase;
+        }
+
+        /* Bloque Centro-Derecho: Teclado Matricial Premium */
+        .deck-keypad-matrix {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 5px;
+            background: rgba(0,0,0,0.2);
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.02);
+        }
+
+        .keypad-btn {
+            background: linear-gradient(135deg, #161d2d, #0e131f);
+            border: 1px solid #222d42;
+            border-radius: 4px;
+            color: #526685;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 8px 0;
+            text-align: center;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+        }
+        .keypad-btn:active {
+            transform: translateY(1px);
+            box-shadow: none;
+            background: #0b0e17;
+        }
+        .keypad-btn.operator { color: #257099; }
+        .keypad-btn.active-accent {
+            color: var(--neon-cyan);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 8px var(--neon-glow);
+        }
+
+        /* Bloque Derecho Extremo: Potenciómetro / Dial */
+        .deck-encoder-zone {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .encoder-knob {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #1a2233 0%, #0a0d14 100%);
+            border: 2px solid #28354d;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            position: relative;
+            cursor: pointer;
+        }
+
+        .encoder-dot-indicator {
+            position: absolute;
+            top: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background-color: var(--neon-cyan);
+            box-shadow: 0 0 6px var(--neon-cyan);
+        }
+
+        .encoder-led-status {
+            position: absolute;
+            right: -10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background-color: #00ff66;
+            box-shadow: 0 0 8px #00ff66;
+        }
+
+        /* ==========================================================================
+           2. BARRA DE SELECCIÓN DE MÉTODO SEGMENTADA (image_8d99ba.jpg inferior)
+           ========================================================================== */
+        .method-selector-capsule {
+            display: flex;
+            background: linear-gradient(180deg, #090d16 0%, #05080f 100%);
+            border: 1px solid #141a26;
+            border-radius: 8px;
+            padding: 3px;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+
+        .method-segment {
+            flex: 1;
+            text-align: center;
+            padding: 14px 0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            color: #38475e;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            user-select: none;
+        }
+        .method-segment:hover {
+            color: #ffffff;
+        }
+        .method-segment.active {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px var(--neon-glow);
+        }
+
+        .method-segment .icon-glyph {
+            font-size: 1.1rem;
+            line-height: 1;
+        }
+
+        .segment-divider-line {
+            width: 1px;
+            height: 24px;
+            background: linear-gradient(to bottom, transparent, #1c273a, transparent);
+        }
+
+        /* ==========================================================================
+           3. ZONA OPERATIVA INFRAESTRUCTURA (Grid de Trabajo y Tablas)
+           ========================================================================== */
+        .workspace-layout-grid {
+            display: grid;
+            grid-template-columns: 310px 1fr;
+            gap: 12px;
+            flex-grow: 1;
+            min-height: 0;
+        }
+
+        .panel-side-controls {
+            background-color: var(--panel-side-bg);
+            border: 1px solid #111826;
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .panel-section-title {
+            margin: 0 0 4px 0;
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-cyan);
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .input-box-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .input-box-wrapper label {
+            font-size: 0.75rem;
+            color: #51637d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .cyber-numeric-input {
+            width: 100%;
+            box-sizing: border-box;
+            background-color: #030509;
+            border: 1px solid #182236;
+            border-radius: 4px;
+            padding: 8px 10px;
+            color: #ffffff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            transition: border-color 0.2s;
+        }
+        .cyber-numeric-input:focus {
+            outline: none;
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 6px rgba(0,240,255,0.1);
+        }
+
+        .btn-execution-deck {
+            background: #0f1829;
+            border: 1px solid var(--neon-cyan);
+            color: #ffffff;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            padding: 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+            margin-top: 5px;
+        }
+        .btn-execution-deck:hover {
+            background: var(--neon-cyan);
+            color: #000000;
+            box-shadow: 0 0 15px var(--neon-glow);
+        }
+
+        .statistical-tests-box {
+            background-color: var(--panel-side-bg);
+            border: 1px solid #111826;
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-grow: 1;
+        }
+
+        .tests-trigger-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .btn-test-node {
+            background: #121824;
+            border: 1px solid #1d273a;
+            color: #879bb8;
+            padding: 8px;
+            font-size: 0.75rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn-test-node:hover {
+            border-color: var(--neon-cyan);
+            color: #ffffff;
+            background: #182030;
+        }
+
+        .terminal-stream-console {
+            background-color: #020407;
+            border: 1px solid #101624;
+            border-radius: 4px;
+            padding: 8px;
+            font-family: monospace;
+            font-size: 0.7rem;
+            color: #00ff66;
+            flex-grow: 1;
+            overflow-y: auto;
+            line-height: 1.3;
+        }
+
+        /* Contenedor Grid Principal Excel */
+        .excel-data-viewport {
+            background-color: #06080f;
+            border: 1px solid #101624;
+            border-radius: 8px;
+            overflow: auto;
+        }
+
+        .excel-data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        .excel-data-table th {
+            background-color: #0d121f;
+            color: #556882;
+            padding: 12px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+            border: 1px solid #161f33;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .excel-data-table td {
+            padding: 8px;
+            border: 1px solid #0f1524;
+            text-align: center;
+        }
+        .excel-data-table tr:nth-child(even) {
+            background-color: #080b14;
+        }
+
+        /* Componente de Control Inferior */
+        .system-action-footer {
+            display: flex;
+            justify-content: flex-end;
+            padding-top: 2px;
+        }
+
+        /* ==========================================================================
+           4. MODAL COMPUESTO DE HISTOGRAMAS (Capa Única de Distribuciones)
+           ========================================================================== */
+        .overlay-analytics-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(3, 5, 8, 0.98);
+            z-index: 500;
+            display: none;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .analytics-scroll-container {
+            height: calc(100% - 60px);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding-right: 6px;
+        }
+
+        .chart-matrix-card {
+            background-color: #0a0e17;
+            border: 1px solid #141c2b;
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .chart-card-heading {
+            border-bottom: 1px solid #141c2b;
+            padding-bottom: 6px;
+            margin: 0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            color: var(--neon-cyan);
+        }
+
+        .canvas-render-frame {
+            position: relative;
+            height: 200px;
+            background-color: #020407;
+            border-radius: 4px;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="hardware-deck-master">
+        <div class="deck-brand-zone">
+            <div class="circle-logo-dp">dp.</div>
+            <div class="deck-mini-nav">
+                <span class="deck-nav-item active">Home</span>
+                <span class="deck-nav-item">About</span>
+                <span class="deck-nav-item">Contact</span>
+            </div>
+        </div>
+
+        <div class="deck-lcd-cutout">
+            <div class="lcd-digital-text" id="display-status">SELECCIONE MÉTODO</div>
+        </div>
+
+        <div class="deck-keypad-matrix">
+            <div class="keypad-btn operator">MC</div>
+            <div class="keypad-btn operator">MR</div>
+            <div class="keypad-btn operator">M+</div>
+            <div class="keypad-btn operator">M-</div>
+            <div class="keypad-btn operator">%</div>
+            <div class="keypad-btn operator">÷</div>
+            <div class="keypad-btn">7</div>
+            <div class="keypad-btn">8</div>
+            <div class="keypad-btn">9</div>
+            <div class="keypad-btn operator">×</div>
+            <div class="keypad-btn">4</div>
+            <div class="keypad-btn">5</div>
+            <div class="keypad-btn">6</div>
+            <div class="keypad-btn operator">-</div>
+            <div class="keypad-btn">1</div>
+            <div class="keypad-btn">2</div>
+            <div class="keypad-btn">3</div>
+            <div class="keypad-btn operator" style="grid-row: span 2; padding: 20px 0;">+</div>
+            <div class="keypad-btn" style="grid-column: span 2;">0</div>
+            <div class="keypad-btn">.</div>
+            <div class="keypad-btn operator">=</div>
+        </div>
+
+        <div class="deck-encoder-zone">
+            <div class="encoder-knob">
+                <div class="encoder-dot-indicator"></div>
+            </div>
+            <div class="encoder-led-status"></div>
+        </div>
+    </div>
+
+    <div class="method-selector-capsule">
+        <div class="method-segment" id="method-cm" onclick="seleccionarMetodo('Cuadrados Medios')">
+            <span class="icon-glyph">⁙</span> CUADRADOS MEDIOS
+        </div>
+        <div class="segment-divider-line"></div>
+        <div class="method-segment" id="method-pm" onclick="seleccionarMetodo('Productos Medios')">
+            <span class="icon-glyph">⚃</span> PRODUCTOS MEDIOS
+        </div>
+        <div class="segment-divider-line"></div>
+        <div class="method-segment" id="method-mc" onclick="seleccionarMetodo('Multiplicador Constante')">
+            <span class="icon-glyph">∑</span> MULTIPLICADOR CONSTANTE
+        </div>
+    </div>
+
+    <div class="workspace-layout-grid">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="panel-side-controls">
+                <h4 class="panel-section-title">Parámetros de Entrada</h4>
+                
+                <div id="wrapper-seed1" style="display:none;" class="input-box-wrapper">
+                    <label id="label-seed1">Semilla Inicial (X₀):</label>
+                    <input type="number" id="input-seed1" class="cyber-numeric-input" value="1234">
+                </div>
+                
+                <div id="wrapper-seed2" style="display:none;" class="input-box-wrapper">
+                    <label id="label-seed2">Semilla Secundaria (X₁):</label>
+                    <input type="number" id="input-seed2" class="cyber-numeric-input" value="5678">
+                </div>
+                
+                <div class="input-box-wrapper">
+                    <label>Número de Iteraciones (n):</label>
+                    <input type="number" id="input-iterations" class="cyber-numeric-input" value="50">
+                </div>
+                
+                <button onclick="ejecutarGenerador()" class="btn-execution-deck">CONSTRUIR MATRIZ</button>
+            </div>
+
+            <div class="statistical-tests-box">
+                <h4 class="panel-section-title">Validación Estadística</h4>
+                <div class="tests-trigger-grid">
+                    <button class="btn-test-node" onclick="ejecutarPruebaEstadistica('promedios')">Test Promedios</button>
+                    <button class="btn-test-node" onclick="ejecutarPruebaEstadistica('varianza')">Test Varianza</button>
+                    <button class="btn-test-node" onclick="ejecutarPruebaEstadistica('chi')">Chi-Cuadrada</button>
+                    <button class="btn-test-node" onclick="ejecutarPruebaEstadistica('ks')">Kolmogorov-S</button>
+                </div>
+                <div class="terminal-stream-console" id="terminal-console">Consola en línea. Seleccione un método para iniciar el flujo de datos...</div>
+            </div>
+        </div>
+
+        <div class="excel-data-viewport">
+            <table class="excel-data-table">
+                <thead>
+                    <tr>
+                        <th>Iteración (i)</th>
+                        <th>X_i Completo</th>
+                        <th>Extracción Central</th>
+                        <th>Número Pseudoaleatorio (R_i)</th>
+                    </tr>
+                </thead>
+                <tbody id="excel-rows-target">
+                    <tr>
+                        <td colspan="4" style="color:#2b3a54; padding:80px; font-family:'Orbitron'; font-size:0.75rem;">
+                            [SISTEMA MATRICIAL CONFIGURADO: ESPERANDO EJECUCIÓN]
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="system-action-footer">
+        <button class="btn-execution-deck" onclick="abrirDashboardAnalitico()">📊 VER LOS 6 GRÁFICOS DE DISTRIBUCIONES</button>
+    </div>
+
+    <div class="overlay-analytics-panel" id="modal-analytics">
+        <div style="display:flex; justify-content:between; align-items:center; margin-bottom:15px; justify-content: space-between;">
+            <h2 style="font-family:'Orbitron'; margin:0; color:var(--neon-cyan); font-size:1.1rem; letter-spacing:1px;">TABLERO COMPUESTO DE DISTRIBUCIONES CONTINUAS</h2>
+            <button class="btn-execution-deck" onclick="cerrarDashboardAnalitico()" style="border-color:#ff0055; color:#fff; background: rgba(255,0,85,0.05);">× CERRAR PANEL</button>
+        </div>
+
+        <div class="analytics-scroll-container">
+            <div class="chart-matrix-card">
+                <h3 class="chart-card-heading">1. DISTRIBUCIÓN UNIFORME</h3>
+                <div class="canvas-render-frame"><canvas id="canvas-uniforme"></canvas></div>
+            </div>
+            <div class="chart-matrix-card">
+                <h3 class="chart-card-heading">2. DISTRIBUCIÓN K-ERLANG</h3>
+                <div class="canvas-render-frame"><canvas id="canvas-kerlang"></canvas></div>
+            </div>
+            <div class="chart-matrix-card">
+                <h3 class="chart-card-heading">3. DISTRIBUCIÓN EXPONENCIAL</h3>
+                <div class="canvas-render-frame"><canvas id="canvas-exponencial"></canvas></div>
+            </div>
+            <div class="chart-matrix-card">
+                <h3 class="chart-card-heading">4. DISTRIBUCIÓN GAMA</h3>
+                <div class="canvas-render-frame"><canvas id="canvas-gama"></canvas></div>
+            </div>
+            <div class="chart-matrix-card">
+                <h3 class="chart-card-heading">5. DISTRIBUCIÓN NORMAL (BOX-MULLER)</h3>
+                <div class="canvas-render-frame"><canvas id="canvas-normal"></canvas></div>
+            </div>
+            <div class="chart-matrix-card">
+                <h3 class="chart-card-heading">6. DISTRIBUCIÓN WEIBULL</h3>
+                <div class="canvas-render-frame"><canvas id="canvas-weibull"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let metodoActivo = '';
+        let chartInstances = {};
+        let poolNumerosGenerados = [];
+
+        // Inicializar por defecto en Cuadrados Medios al arrancar la app
+        window.addEventListener('DOMContentLoaded', () => {
+            seleccionarMetodo('Cuadrados Medios');
+        });
+
+        function seleccionarMetodo(nombre) {
+            metodoActivo = nombre;
+            document.getElementById('display-status').innerText = "MÉTODO: " + nombre.toUpperCase();
+            
+            // Alternar clases activas en los segmentos de hardware
+            document.querySelectorAll('.method-segment').forEach(s => s.classList.remove('active'));
+            if(nombre === 'Cuadrados Medios') document.getElementById('method-cm').classList.add('active');
+            if(nombre === 'Productos Medios') document.getElementById('method-pm').classList.add('active');
+            if(nombre === 'Multiplicador Constante') document.getElementById('method-mc').classList.add('active');
+
+            const wrap1 = document.getElementById('wrapper-seed1');
+            const wrap2 = document.getElementById('wrapper-seed2');
+            const lbl1 = document.getElementById('label-seed1');
+
+            if(nombre === 'Cuadrados Medios') {
+                wrap1.style.display = 'flex'; 
+                lbl1.innerText = "Semilla Inicial (X₀):"; 
+                wrap2.style.display = 'none';
+            } else if(nombre === 'Productos Medios') {
+                wrap1.style.display = 'flex'; 
+                lbl1.innerText = "Semilla Inicial (X₀):"; 
+                wrap2.style.display = 'flex';
+            } else if(nombre === 'Multiplicador Constante') {
+                wrap1.style.display = 'flex'; 
+                lbl1.innerText = "Multiplicador Constante (a):"; 
+                wrap2.style.display = 'flex';
+                document.getElementById('label-seed2').innerText = "Semilla Inicial (X₀):";
+            }
+        }
+
+        function ejecutarGenerador() {
+            const s1 = document.getElementById('input-seed1').value;
+            const s2 = document.getElementById('input-seed2').value;
+            const n = document.getElementById('input-iterations').value;
+
+            // Invocación a la API de Python integrada en PyWebview
+            window.pywebview.api.procesar_generacion(metodoActivo, s1, s2, n).then(data => {
+                if(data.error) { 
+                    alert(data.error); 
+                    return; 
+                }
+                poolNumerosGenerados = data.map(i => i.pseudo);
+                
+                const tableBody = document.getElementById('excel-rows-target');
+                tableBody.innerHTML = '';
+                
+                data.forEach(row => {
+                    tableBody.innerHTML += `<tr>
+                        <td>#${row.iteracion}</td>
+                        <td>${row.xi_completo}</td>
+                        <td>${row.xi_medio}</td>
+                        <td style="color:var(--neon-cyan); font-weight:bold;">${row.pseudo.toFixed(4)}</td>
+                    </tr>`;
+                });
+                document.getElementById('terminal-console').innerText = `[SUCCESS] Matriz numérica generada vía ${metodoActivo.toUpperCase()}. Registros: ${data.length}`;
+            }).catch(err => {
+                document.getElementById('terminal-console').innerText = `[ERROR PyWebview API] No se pudo comunicar con el backend de simulación.`;
+            });
+        }
+
+        function ejecutarPruebaEstadistica(tipo) {
+            window.pywebview.api.ejecutar_test(tipo).then(res => {
+                const consoleFrame = document.getElementById('terminal-console');
+                if(res.paso) {
+                    consoleFrame.innerHTML = `<span style="color:#00ff66;">[PASÓ RES] ${tipo.toUpperCase()}: ${res.msg}</span>`;
+                } else {
+                    consoleFrame.innerHTML = `<span style="color:#ff0055;">[CRÍTICO RECHAZO] ${tipo.toUpperCase()}: ${res.msg}</span>`;
+                }
+            });
+        }
+
+        function abrirDashboardAnalitico() {
+            if(poolNumerosGenerados.length === 0) { 
+                alert("Por favor construya la matriz numérica antes de inicializar las transformaciones de distribución."); 
+                return; 
+            }
+            document.getElementById('modal-analytics').style.display = 'block';
+            
+            // Render de histogramas compuesto
+            renderizarDistribucionIndividual('uniforme', 'canvas-uniforme');
+            renderizarDistribucionIndividual('k-erlang', 'canvas-kerlang');
+            renderizarDistribucionIndividual('exponencial', 'canvas-exponencial');
+            renderizarDistribucionIndividual('gama', 'canvas-gama');
+            renderizarDistribucionIndividual('normal', 'canvas-normal');
+            renderizarDistribucionIndividual('weibull', 'canvas-weibull');
+        }
+
+        function cerrarDashboardAnalitico() { 
+            document.getElementById('modal-analytics').style.display = 'none'; 
+        }
+
+        function procesarAlgoritmoDistribucion(tipo, baseRi) {
+            let arraysMapeados = [];
+            if (tipo === 'uniforme') {
+                arraysMapeados = baseRi.map(u => 10 + (50 - 10) * u);
+            } else if (tipo === 'exponencial') {
+                arraysMapeados = baseRi.map(u => -Math.log(u === 0 ? 0.0001 : u) / 0.25);
+            } else if (tipo === 'normal') {
+                for(let i=0; i < baseRi.length; i+=2) {
+                    let u1 = baseRi[i] || 0.5; let u2 = baseRi[i+1] || 0.5;
+                    let z0 = Math.sqrt(-2.0 * Math.log(u1 === 0 ? 0.0001 : u1)) * Math.cos(2.0 * Math.PI * u2);
+                    arraysMapeados.push(100 + z0 * 15);
+                }
+            } else if (tipo === 'k-erlang') {
+                for(let i=0; i<baseRi.length; i+=3) {
+                    let r1 = baseRi[i]||0.5; let r2 = baseRi[i+1]||0.5; let r3 = baseRi[i+2]||0.5;
+                    arraysMapeados.push(-(1/0.5) * Math.log(r1 * r2 * r3));
+                }
+            } else if (tipo === 'gama') {
+                arraysMapeados = baseRi.map(u => {
+                    let acumulador = 0; for(let j=0; j<3; j++) acumulador -= Math.log(u === 0 ? 0.001 : u);
+                    return acumulador * 5;
+                });
+            } else if (tipo === 'weibull') {
+                arraysMapeados = baseRi.map(u => 8 * Math.pow(-Math.log(u === 0 ? 0.0001 : u), 1 / 1.5));
+            }
+
+            let min = Math.min(...arraysMapeados); 
+            let max = Math.max(...arraysMapeados);
+            let anchoIntervalo = (max - min) / 8;
+            let frecuencias = new Array(8).fill(0); 
+            let labels = [];
+
+            for(let m=0; m<8; m++) { 
+                labels.push((min + (m * anchoIntervalo)).toFixed(2)); 
+            }
+            arraysMapeados.forEach(val => {
+                let index = Math.floor((val - min) / anchoIntervalo);
+                if(index >= 8) index = 7;
+                if(index < 0) index = 0;
+                frecuencias[index]++;
+            });
+            return { labels, frecuencias };
+        }
+
+        function renderizarDistribucionIndividual(tipo, targetId) {
+            const calculos = procesarAlgoritmoDistribucion(tipo, poolNumerosGenerados);
+            if(chartInstances[targetId]) chartInstances[targetId].destroy();
+
+            const ctx = document.getElementById(targetId).getContext('2d');
+            chartInstances[targetId] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: calculos.labels,
+                    datasets: [
+                        {
+                            data: calculos.frecuencias,
+                            backgroundColor: 'rgba(0, 240, 255, 0.12)',
+                            borderColor: 'rgba(0, 240, 255, 0.7)',
+                            borderWidth: 1,
+                            barPercentage: 0.95,
+                            order: 2
+                        },
+                        {
+                            data: calculos.frecuencias,
+                            borderColor: '#cc00ff',
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.4,
+                            pointRadius: 2,
+                            type: 'line',
+                            order: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.01)' }, ticks: { color: '#4a5b73', font: { size: 9 } } },
+                        y: { grid: { color: 'rgba(255,255,255,0.02)' }, ticks: { color: '#4a5b73', font: { size: 9 } } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

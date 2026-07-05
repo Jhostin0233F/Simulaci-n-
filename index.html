@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animated Image Slider</title>
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Estilos dinámicos para cambiar los colores según la imagen -->
+    <style>
+        /* Asignación de colores por cada tema */
+        .item.calculadora { --theme-color: #00e5ff; } /* Cian Eléctrico */
+        .item.casino { --theme-color: #ff1744; }      /* Rojo Ruleta */
+        .item.virus { --theme-color: #ff3d00; }       /* Rojo/Naranja de Alerta */
+        .item.lobo { --theme-color: #ffb300; }        /* Dorado/Ámbar Salvaje */
+
+        /* Aplicación del color dinámico al título */
+        .carousel .list .item .content .title {
+            color: var(--theme-color) !important;
+        }
+
+        /* NUEVO: Aplicación del color dinámico a la descripción para que resalte */
+        .carousel .list .item .content .des {
+            color: var(--theme-color) !important;
+            font-weight: 500;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.9); /* Sombra para alta legibilidad sobre la imagen */
+        }
+
+        /* Estilizado personalizado para el botón "Ingresar" acorde a cada tema */
+        .carousel .list .item .content .btn button {
+            background: transparent !important;
+            color: #fff !important;
+            border: 2px solid var(--theme-color) !important;
+            border-radius: 4px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Efecto Hover del botón usando el color del tema */
+        .carousel .list .item .content .btn button:hover {
+            background-color: var(--theme-color) !important;
+            color: #000 !important;
+            box-shadow: 0 0 15px var(--theme-color);
+            text-shadow: none;
+        }
+    </style>
+</head>
+<body>
+    
+    <header>
+        <nav>
+            <a href="" class="active">Home</a>
+            <a href="">About</a>
+            <a href="">Portfolio</a>
+            <a href="">Services</a>
+            <a href="">Contact</a>
+        </nav>
+    </header>
+
+    <div class="carousel">
+        <div class="list">
+
+            <!-- ITEM 1: CALCULADORA -->
+            <div class="item calculadora" style="background-image: url(image/calculadora.png);">
+                <div class="content">
+                    <div class="title">CONECTAR</div>
+                    <div class="name">CALCULADORA</div>
+                    <div class="des">Experimenta con algoritmos clásicos, aplica tests estadísticos rigurosos y observa cómo cobran vida los gráficos interactivos. Pon a prueba el comportamiento del azar ahora mismo.</div>
+                    <div class="btn">
+                        <a href="Calculadora/Html_Css/calculadora.html"><button>Ingresar</button></a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ITEM 2: CASINO -->
+            <div class="item casino" style="background-image: url(image/casino.png);">
+                <div class="content">
+                    <div class="title">JUGAR</div>
+                    <div class="name">CASINO</div>
+                    <div class="des">Vive la emoción del casino desde una perspectiva analítica. Gestiona tus fondos, realiza tus apuestas en el tablero interactivo y descubre si la estadística está a tu favor. ¡Haz girar la rueda!</div>
+                    <div class="btn">
+                        <a href="Casino/index.html"><button>Ingresar</button></a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ITEM 3: VIRUS -->
+            <div class="item virus" style="background-image: url(image/virus.png);">
+                <div class="content">
+                    <div class="title">SIMULAR</div>
+                    <div class="name">VIRUS</div>
+                    <div class="des">¿Puedes frenar el brote? Configura variables epidemiológicas en un entorno interactivo basado en cuadrículas y descubre qué patrones matemáticos definen la supervivencia o la extinción del virus.</div>
+                    <div class="btn">
+                        <a href="virus/index.html"><button>Ingresar</button></a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ITEM 4: LOBO -->
+            <div class="item lobo" style="background-image: url(image/lobo.png);">
+                <div class="content">
+                    <div class="title">ECOSISTEMA</div>
+                    <div class="name">LOBO</div>
+                    <div class="des">Equilibrio natural en tiempo real. Modela el ecosistema usando las ecuaciones de Lotka-Volterra: si tus lobos cazan en exceso y extinguen a los conejos, la hambruna acabará con ellos también. ¿Podrás mantener el balance?</div>
+                    <div class="btn">
+                        <button onclick="abrirLobo()">Ingresar</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- next prev buttons -->
+        <div class="arrows">
+            <button class="prev"><</button>
+            <button class="next">></button>
+        </div>
+
+        <!-- time running -->
+        <div class="timeRunning"></div>
+    </div>
+
+    <script>
+        // Función para abrir el simulador del lobo
+        function abrirLobo() {
+            window.location.href = 'lobo/lobo.html';
+        }
+    </script>
+
+    <script src="app.js"></script>
+</body>
+</html>

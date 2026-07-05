@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>☣️ GLOBAL BIO-RADAR 4X: WEB INTERACTIVE SIMULATOR</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: #020306;
+            color: #8B949E;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- PANEL DE CONTROL IZQUIERDO --- */
+        #panel {
+            width: 380px;
+            background-color: #060913;
+            border-right: 2px solid #141926;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            z-index: 10;
+        }
+
+        h1 {
+            font-family: 'Courier New', monospace;
+            font-size: 1.3rem;
+            color: #FF0055;
+            text-align: center;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #0c111f;
+            padding: 10px 15px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            border: 1px solid #141926;
+        }
+
+        .stat-title {
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .stat-value {
+            font-family: 'Courier New', monospace;
+            font-size: 1.15rem;
+            font-weight: bold;
+        }
+
+        #log-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            margin-top: 15px;
+            min-height: 0; /* Permite que colapse correctamente */
+        }
+
+        .log-label {
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+            text-align: center;
+        }
+
+        #log {
+            flex-grow: 1;
+            background-color: #010307;
+            color: #00FF66;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            padding: 12px;
+            border-radius: 4px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            border: 1px solid #141926;
+        }
+
+        .instructions {
+            font-size: 0.75rem;
+            font-style: italic;
+            color: #57606A;
+            margin: 15px 0 5px 0;
+            line-height: 1.3;
+        }
+
+        #btn-brote {
+            background-color: #FF0055;
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-transform: uppercase;
+        }
+
+        #btn-brote:hover {
+            background-color: #D50000;
+        }
+
+        #btn-brote:disabled {
+            background-color: #1F2937;
+            color: #4B5563;
+            cursor: not-allowed;
+        }
+
+        /* --- ÁREA DE LA SIMULACIÓN GRÁFICA --- */
+        #canvas-container {
+            flex-grow: 1;
+            position: relative;
+            height: 100%;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: grab;
+        }
+
+        canvas:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="panel">
+        <h1>Crónica Global 4X</h1>
+        
+        <div class="stat-box">
+            <span class="stat-title">CRONOLOGÍA:</span>
+            <span id="lbl-fecha" class="stat-value" style="color: #FFFF00;">Noviembre, 2019</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-title">FALLECIDOS GLOBALES:</span>
+            <span id="lbl-muertos" class="stat-value" style="color: #FF1744;">0</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-title">CASOS ACTIVOS:</span>
+            <span id="lbl-infectados" class="stat-value" style="color: #FF6B00;">0</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-title">ALERTA OMS:</span>
+            <span id="lbl-fase" class="stat-value" style="color: #00E676; font-size: 0.95rem;">MONITOREO PREVIO</span>
+        </div>
+
+        <div id="log-container">
+            <div class="log-label">DIARIO OFICIAL DE LA PANDEMIA</div>
+            <div id="log"></div>
+        </div>
+
+        <div class="instructions">
+            🖱️ ARRASTRAR MAPA: Click Izquierdo + Mover<br>
+            ⚙️ ZOOM: Rueda del Ratón (Scroll)
+        </div>
+        
+        <button id="btn-brote" onclick="comenzarCrisis()">☣️ Iniciar Paciente Cero</button>
+    </div>
+
+    <div id="canvas-container">
+        <canvas id="mapaCanvas"></canvas>
+    </div>
+
+    <script>
+        // --- PARÁMETROS MATEMÁTICOS DE ESCALA 4X ---
+        const GRID_W = 136;
+        const GRID_H = 44;
+
+        const COLOR_OCEANO = "#02040A";
+        const COLOR_SANO = "#00F5FF";       
+        const COLOR_ALERTA = "#FF6B00";     
+        const COLOR_PELIGRO = "#FF0055";    
+        const COLOR_SOMBRA1 = "#0F1320";    
+        const COLOR_SOMBRA2 = "#0A0D16";    
+
+        const OCEANO = -1;
+        const SANO = 0;
+        const INFI_NARANJA = 1;
+        const INFI_ROJO = 2;
+
+        // Variables del Estado General
+        let matriz = Array(GRID_W).fill().map(() => Array(GRID_H).fill(OCEANO));
+        let anio = 2019;
+        let mes = 11;
+        let muertos = 0;
+        let simulando = false;
+
+        // Propiedades de la Cámara Interactiva
+        let factorZoom = 0.65;
+        let panX = 320;
+        let panY = 120;
+        let estadeArrastrando = false;
+        let startX = 0;
+        let startY = 0;
+
+        // Elementos DOM
+        const canvas = document.getElementById("mapaCanvas");
+        const ctx = canvas.getContext("2d");
+        const logBox = document.getElementById("log");
+
+        // Inicializar dimensiones del Canvas
+        function ajustarCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            renderizarMundo3D();
+        }
+
+        window.addEventListener('resize', ajustarCanvas);
+
+        // --- GENERADOR PROCEDURAL DEL MAPAMUNDI ---
+        function generarGeografia4x() {
+            function circuloTierra(cx, cy, r) {
+                for (let x = 0; x < GRID_W; x++) {
+                    for (let y = 0; y < GRID_H; y++) {
+                        let dist = Math.sqrt(Math.pow(x - cx, 2) + Math.pow(y - cy, 2));
+                        if (dist < (r + (Math.random() * r * 0.2 - r * 0.1))) {
+                            if (x >= 0 && x < GRID_W && y >= 0 && y < GRID_H) {
+                                matriz[x][y] = SANO;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // América del Norte
+            circuloTierra(20, 12, 9);
+            circuloTierra(30, 10, 8);
+            // América del Sur
+            circuloTierra(28, 30, 9);
+            circuloTierra(34, 38, 5);
+            // Centroamérica
+            for (let x = 22; x < 29; x++) matriz[x][21] = SANO;
+            // Europa y África
+            circuloTierra(68, 11, 9);  
+            circuloTierra(70, 28, 10); 
+            circulo_tierra=circuloTierra(74, 37, 6);   
+            // Asia
+            circuloTierra(100, 13, 13);
+            circuloTierra(116, 14, 10);
+            circuloTierra(92, 18, 7);
+            // Oceanía
+            circuloTierra(118, 35, 6);
+        }
+
+        function logEvento(texto) {
+            logBox.innerText += `\n📝 ${texto}\n`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        // --- CONTROLADORES DE EVENTOS MOUSE (PAN & ZOOM) ---
+        canvas.addEventListener('mousedown', (e) => {
+            estadeArrastrando = true;
+            startX = e.clientX;
+            startY = e.clientY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!estadeArrastrando) return;
+            let dx = e.clientX - startX;
+            let dy = e.clientY - startY;
+            panX += dx;
+            panY += dy;
+            startX = e.clientX;
+            startY = e.clientY;
+            renderizarMundo3D();
+        });
+
+        window.addEventListener('mouseup', () => { estadeArrastrando = false; });
+
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            if (e.deltaY < 0) {
+                factorZoom *= 1.08;
+            } else {
+                factorZoom /= 1.08;
+            }
+            factorZoom = Math.max(0.25, Math.min(factorZoom, 4.0));
+            renderizarMundo3D();
+        }, { passive: false });
+
+        // --- MOTOR DE RENDERIZADO ISOMÉTRICO 3D CON CULLING ---
+        function renderizarMundo3D() {
+            ctx.fillStyle = COLOR_OCEANO;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const base = 15 * factorZoom;
+
+            for (let y = 0; y < GRID_H; y++) {
+                for (let x = 0; x < GRID_W; x++) {
+                    let estado = matriz[x][y];
+                    if (estado === OCEANO) continue;
+
+                    let h = 4 * factorZoom;
+                    let colorTop = COLOR_SANO;
+
+                    if (estado === INFI_NARANJA) {
+                        h = 20 * factorZoom;
+                        colorTop = COLOR_ALERTA;
+                    } else if (estado === INFI_ROJO) {
+                        h = 48 * factorZoom;
+                        colorTop = COLOR_PELIGRO;
+                    }
+
+                    // Fórmulas de Proyección Espacial Isométrica
+                    let isoX = panX + (x - y) * (base * 1.05);
+                    let isoY = panY + (x + y) * (base * 0.52);
+
+                    // Filtro de Rendimiento Óptico (Culling)
+                    if (isoX < -40 || isoX > canvas.width + 40 || isoY < -40 || isoY > canvas.height + 80) {
+                        continue;
+                    }
+
+                    // Geometría del Bloque 3D (Caras e Iluminación)
+                    let topPts = [
+                        [isoX, isoY - h],
+                        [isoX + base * 1.05, isoY + base * 0.52 - h],
+                        [isoX, isoY + base * 1.05 - h],
+                        [isoX - base * 1.05, isoY + base * 0.52 - h]
+                    ];
+
+                    // Dibujar Cara Izquierda
+                    ctx.fillStyle = COLOR_SOMBRA1;
+                    ctx.strokeStyle = "#02050B";
+                    ctx.lineWidth = 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(isoX - base * 1.05, isoY + base * 0.52 - h);
+                    ctx.lineTo(isoX, isoY + base * 1.05 - h);
+                    ctx.lineTo(isoX, isoY + base * 1.05);
+                    ctx.lineTo(isoX - base * 1.05, isoY + base * 0.52);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Dibujar Cara Derecha
+                    ctx.fillStyle = COLOR_SOMBRA2;
+                    ctx.beginPath();
+                    ctx.moveTo(isoX, isoY + base * 1.05 - h);
+                    ctx.lineTo(isoX + base * 1.05, isoY + base * 0.52 - h);
+                    ctx.lineTo(isoX + base * 1.05, isoY + base * 0.52);
+                    ctx.lineTo(isoX, isoY + base * 1.05);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Dibujar Tapa Superior
+                    ctx.fillStyle = colorTop;
+                    ctx.strokeStyle = "#141926";
+                    ctx.beginPath();
+                    ctx.moveTo(topPts[0][0], topPts[0][1]);
+                    ctx.lineTo(topPts[1][0], topPts[1][1]);
+                    ctx.lineTo(topPts[2][0], topPts[2][1]);
+                    ctx.lineTo(topPts[3][0], topPts[3][1]);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                }
+            }
+        }
+
+        function comenzarCrisis() {
+            if (!simulando) {
+                simulando = true;
+                document.getElementById("btn-brote").disabled = true;
+                document.getElementById("btn-brote").innerText = "SIMULACIÓN ACTIVA";
+                
+                // Epicentro en coordenadas de Asia Oriental
+                matriz[100][13] = INFI_ROJO;
+                renderizarMundo3D();
+                
+                // Iniciar ciclo de tiempo (1500 milisegundos = 1.5 segundos por mes)
+                setInterval(cicloEjecucionMensual, 1500);
+            }
+        }
+
+        // --- SISTEMA HISTÓRICO CRONOLÓGICO REALISTA ---
+        function avanzarCalendario() {
+            mes++;
+            if (mes > 12) {
+                mes = 1;
+                anio++;
+            }
+
+            const mesesLista = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+            document.getElementById("lbl-fecha").innerText = `${mesesLista[mes - 1]}, ${anio}`;
+            const f = document.getElementById("lbl-fase");
+
+            if (anio === 2019) {
+                if (mes === 11) {
+                    f.innerText = "PACIENTE CERO"; f.style.color = "#FF9100";
+                    logEvento("[NOV 2019] Brote inicial oculto en el mercado de Wuhan. Neumonías de origen desconocido ponen en alerta a médicos locales.");
+                } else if (mes === 12) {
+                    logEvento("[DIC 2019] El Dr. Li Wenliang advierte sobre un virus similar al SARS. El brote es oficialmente notificado a las autoridades.");
+                }
+            } else if (anio === 2020) {
+                if (mes === 1) {
+                    f.innerText = "ALERTA NACIONAL"; f.style.color = "#FF5500";
+                    logEvento("[ENE 2020] China aísla por completo la provincia de Hubei. Se secuencia el genoma del virus. Primeros casos internacionales detectados.");
+                } else if (mes === 2) {
+                    logEvento("[FEB 2020] La enfermedad recibe el nombre oficial de COVID-19. Cuarentena extrema en el crucero Diamond Princess en Japón.");
+                } else if (mes === 3) {
+                    f.innerText = "🚨 PANDEMIA TOTAL"; f.style.color = "#FF0055";
+                    logEvento("[MAR 2020] LA OMS DECLARA LA PANDEMIA GLOBAL. Italia, España e Hispanoamérica entran en confinamiento estricto. Cierre total de cielos.");
+                } else if (mes === 4) {
+                    logEvento("[ABR 2020] Nueva York se convierte en zona de desastre. Hospitales de campaña en Central Park. El 50% de la humanidad está aislada.");
+                } else if (mes === 6) {
+                    logEvento("[JUN 2020] Colapso de oxígeno y morgues móviles en América Latina. Brasil y Ecuador registran situaciones sanitarias límites.");
+                } else if (mes === 10) {
+                    logEvento("[OCT 2020] Segunda gran ola en Europa. Regresan de emergencia los toques de queda nocturnos y limitaciones comerciales.");
+                } else if (mes === 12) {
+                    f.innerText = "VACUNACIÓN EMER."; f.style.color = "#00E676";
+                    logEvento("[DIC 2020] HITO CIENTÍFICO: Reino Unido y EE.UU. inician la vacunación pública masiva con compuestos de ARNm (Pfizer).");
+                }
+            } else if (anio === 2021) {
+                if (mes === 4) {
+                    f.innerText = "VARIANTE DELTA 🧬"; f.style.color = "#AA00FF";
+                    logEvento("[ABR 2021] Tragedia humanitaria en India. La mutación Delta rompe los récords mundiales de letalidad y satura crematorios.");
+                } else if (mes === 7) {
+                    logEvento("[JUL 2021] Los Juegos Olímpicos de Tokio se celebran insólitamente en estadios vacíos y bajo estrictas burbujas biológicas.");
+                } else if (mes === 11) {
+                    f.innerText = "MUTACIÓN ÓMICRON"; f.style.color = "#FF3D00";
+                    logEvento("[NOV 2021] Científicos de Sudáfrica descubren la variante Ómicron, con una capacidad de transmisión nunca antes vista.");
+                }
+            } else if (anio === 2022) {
+                if (mes === 1) {
+                    logEvento("[ENE 2022] Ómicron explota a nivel mundial causando el mayor pico de contagios de la historia. Las vacunas mitigan las muertes.");
+                } else if (mes === 4) {
+                    logEvento("[ABR 2022] China mantiene su política drástica de 'Zero COVID' y confina por completo la megalópolis financiera de Shanghái.");
+                } else if (mes === 8) {
+                    logEvento("[AGO 2022] La mayoría de los gobiernos del mundo retiran la obligación de mascarillas en exteriores y abren fronteras.");
+                }
+            } else if (anio === 2023) {
+                if (mes === 1) {
+                    f.innerText = "ENDEMIA LOCAL"; f.style.color = "#00E676";
+                    logEvento("[ENE 2023] El virus pierde fuerza global. Los hospitales tratan la enfermedad de forma similar a una gripe estacional.");
+                } else if (mes === 5) {
+                    f.innerText = "✅ FIN DE ALERTA"; f.style.color = "#00FF66";
+                    logEvento("[MAY 2023] VICTORIA SANITARIA: La OMS levanta de forma oficial el estado de Emergencia Sanitaria Internacional. Fin de la crisis.");
+                    simulando = false;
+                }
+            }
+        }
+
+        // --- MATEMÁTICAS EPIDEMIOLÓGICAS ---
+        function procesarContagios() {
+            let nuevaMatriz = JSON.parse(JSON.stringify(matriz));
+            let tasaContagio = 0.28;
+
+            if (anio === 2021) tasaContagio = 0.40; // Oleada Delta
+            if (anio === 2022) tasaContagio = 0.65; // Oleada Ómicron
+
+            for (let x = 0; x < GRID_W; x++) {
+                for (let y = 0; y < GRID_H; y++) {
+                    let estado = matriz[x][y];
+                    if (estado === OCEANO) continue;
+
+                    // Análisis de vecindad directa
+                    let vecinos = 0;
+                    for (let i = -1; i <= 1; i++) {
+                        for (let j = -1; j <= 1; j++) {
+                            if (i === 0 && j === 0) continue;
+                            let nx = x + i, ny = y + j;
+                            if (nx >= 0 && nx < GRID_W && ny >= 0 && ny < GRID_H) {
+                                if (matriz[nx][ny] === INFI_NARANJA || matriz[nx][ny] === INFI_ROJO) {
+                                    vecinos++;
+                                }
+                            }
+                        }
+                    }
+
+                    if (estado === SANO && vecinos >= 1) {
+                        let inmunidadVacuna = (anio >= 2022) ? 0.80 : 0.0;
+                        if (Math.random() < (tasaContagio - (tasaContagio * inmunidadVacuna))) {
+                            nuevaMatriz[x][y] = INFI_NARANJA;
+                        }
+                    } else if (estado === INFI_NARANJA) {
+                        if (Math.random() < 0.12) {
+                            nuevaMatriz[x][y] = INFI_ROJO;
+                            if (anio <= 2021) muertos += Math.floor(Math.random() * 20000 + 15000);
+                        } else if (Math.random() < 0.22) {
+                            nuevaMatriz[x][y] = SANO;
+                        }
+                    } else if (estado === INFI_ROJO) {
+                        muertos += Math.floor(Math.random() * 45000 + 30000);
+                        if (Math.random() < 0.28) {
+                            nuevaMatriz[x][y] = SANO;
+                        }
+                    }
+                }
+            }
+
+            // Simulación de Tránsito Aéreo Mundial
+            if (anio >= 2020 && Math.random() < 0.42) {
+                let sanas = [];
+                for (let x = 0; x < GRID_W; x++) {
+                    for (let y = 0; y < GRID_H; y++) {
+                        if (matriz[x][y] === SANO) sanas.push({x, y});
+                    }
+                }
+                if (sanas.length > 0) {
+                    let destino = sanas[Math.floor(Math.random() * sanas.length)];
+                    nuevaMatriz[destino.x][destino.y] = INFI_NARANJA;
+                }
+            }
+
+            matriz = nuevaMatriz;
+        }
+
+        function cicloEjecucionMensual() {
+            if (simulando) {
+                avanzarCalendario();
+                procesarContagios();
+                renderizarMundo3D();
+
+                // Recuento total e inyección en la UI
+                let activos = 0;
+                for (let x = 0; x < GRID_W; x++) {
+                    for (let y = 0; y < GRID_H; y++) {
+                        if (matriz[x][y] === INFI_NARANJA || matriz[x][y] === INFI_ROJO) activos++;
+                    }
+                }
+
+                document.getElementById("lbl-infectados").innerText = activos;
+                document.getElementById("lbl-muertos").innerText = muertos.toLocaleString();
+            }
+        }
+
+        // Configuración inicial al cargar la página
+        generarGeografia4x();
+        ajustarCanvas();
+        logEvento("SISTEMA BIOLÓGICO WEB 4X DETECTADO. Desplazamiento y zoom táctil activos.");
+    </script>
+</body>
+</html>
