@@ -36,11 +36,25 @@ Simulacion/
 │       ├── uniformidad.py          # Validación de Uniformidad
 │       └── varianza.py             # Validación de Varianza
 └── Casino/                         # Módulo de entretenimiento y simulación
-    └── assets/
-        └── audio/                  # Recursos de audio integrados
-            ├── Caperuza.mp3
-            ├── Casino.mp3
-            └── Ciencia De La Lluvia.mp3
+|    └── assets/
+|       └── audio/                  # Recursos de audio integrados
+|           ├── Caperuza.mp3
+|           ├── Casino.mp3
+|           └── Ciencia De La Lluvia.mp3
+└── Image/                         # Módulo de entretenimiento y simulación
+|    └── calculadora.png
+|    └── casino.png
+|    └── lobo.png
+|    └── virus.png
+└── lobo/ 
+|    └── lobo.html
+└── virus/ 
+|    └── index.html
+|    └── virus.py
+├── index.html
+├── main.py
+├── principal.py   #Compilador principal
+├── style.css
 🛠️ Requisitos del SistemaAntes de iniciar el proyecto localmente, asegúrate de tener instaladas las siguientes herramientas:Node.js (Versión 16.x o superior)Python (Versión 3.9 o superior)Gestor de paquetes pip (incluido con Python)🔧 Instalación y DespliegueSigue estos pasos detallados para configurar tu entorno local:1. Clonar el repositorioBashgit clone [https://github.com/Jhostin0233F/Simulaci-n-.git](https://github.com/Jhostin0233F/Simulaci-n-.git)
 cd Simulaci-n-/Simulacion
 2. Configuración del Servidor Backend (Node.js)Instala los módulos y dependencias de Node.js requeridos por la aplicación web:Bashnpm install
