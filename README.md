@@ -1,20 +1,122 @@
-# 🎲 Ecosistema Integral de Simulación, Estadística y Modelos Interactivos
+🎲 Suite de Simulación Estocástica
 
-Este repositorio contiene una plataforma interactiva híbrida que integra generación de números pseudoaleatorios, validación de pruebas estadísticas de aleatoriedad, simulación matemática de eventos (Módulo Casino y Propagación de Virus) y entornos interactivos web. El sistema combina una interfaz frontend moderna basada en tecnologías web (HTML5, CSS3, JavaScript, Node.js) con potentes motores analíticos en Python.
+Suite interactiva que reúne cuatro simuladores construidos sobre una misma base de generación de números pseudoaleatorios (Cuadrados Medios, Productos Medios y Multiplicador Constante), validados con pruebas estadísticas (Promedios, Varianza, Chi-Cuadrada y Uniformidad/Kolmogórov-Smirnov) y aplicados a distintos escenarios: una calculadora académica, un casino de ruleta, un rastreador epidemiológico y un modelo económico depredador-presa.
+
+El proyecto combina HTML/CSS/JavaScript para la interfaz visual con Python (a través de pywebview) como motor matemático en el backend.
+
+
+📸 Vista previa
+
+Página principal (carrusel de acceso a los 4 módulos):
 
 ---
 
 ## 🚀 Características Principales
 
-* **Panel de Control Centralizado:** Interfaz web unificada (`index.html`) para navegar fluidamente entre todos los submódulos del sistema.
-* **Generación Pseudoaleatoria Avanzada:** Implementación de algoritmos no congruenciales clásicos (Cuadrados Medios, Productos Medios y Multiplicador Constante).
-* **Validación de Hipótesis Estadísticas:** Pruebas rigurosas para verificar propiedades de uniformidad e independencia en secuencias numéricas ($U(0,1)$).
-* **Modelos de Simulación Interactivos:**
-    * **Módulo Casino:** Entorno interactivo inmersivo con soporte sonoro personalizado.
-    * **Módulo Autómata/Virus:** Simulación visual de propagación biológica o sistémica controlada por lógica matemática.
-    * **Módulo Lobo:** Interfaz interactiva de simulación dedicada.
-* **Compilador Central:** Orquestación y ejecución de scripts científicos mediante un punto de entrada centralizado en Python (`principal.py`).
+🧩 Módulos incluidos
 
+1. 🧮 Calculadora 
+
+Generador de números pseudoaleatorios (Ri) con tres métodos clásicos:
+
+
+Cuadrados Medios
+Productos Medios
+Multiplicador Constante
+
+
+Incluye pruebas estadísticas de validación (Promedios, Varianza, Chi-Cuadrada, Uniformidad) y transformación de los números generados a distintas distribuciones de probabilidad (uniforme, exponencial, entre otras) graficadas con Chart.js.
+
+📂 Ruta: Calculadora/Html_Css/calculadora.html
+
+2. 🎰 Casino — Ruleta
+
+Ruleta funcional en JavaScript y CSS donde se gestionan fondos virtuales y apuestas, pensada para observar el comportamiento estadístico del azar en un tablero interactivo.
+
+📂 Ruta: Casino/index.html
+
+3. 🦠 Virus — Rastreador epidemiológico
+
+Simulador de propagación de un brote (inspirado en la cronología del COVID-19) sobre una cuadrícula geográfica, con control de infección, fases de alerta y contador de fallecidos/infectados en tiempo real.
+
+
+Versión web interactiva: virus/index.html
+Versión de escritorio (Tkinter): virus/virus.py
+
+
+4. 🐺 Lobo — Modelo macroeconómico (Lotka-Volterra)
+
+Modelo interactivo de la dinámica de dólares y presión cambiaria en Bolivia, aplicando las ecuaciones depredador-presa de Lotka-Volterra como analogía económica, graficado con Chart.js.
+
+📂 Ruta: lobo/lobo.html
+
+
+🛠️ Tecnologías utilizadas
+
+CapaTecnologíaInterfazHTML5, CSS3, JavaScriptGráficosChart.jsBackend / motor matemáticoPython 3Puente Python ↔ JavaScriptpywebviewSimulación de escritorioTkinter
+
+
+📋 Requisitos previos
+
+
+Python 3.10 o superior (descargar aquí)
+pip (incluido con Python)
+Un navegador web moderno (Chrome, Edge o Firefox) para los módulos que se ejecutan directamente en HTML
+En Linux, Tkinter no viene incluido con Python por defecto y debe instalarse aparte (ver más abajo)
+
+
+
+⚙️ Instalación
+
+
+Clona el repositorio
+
+
+bash   git clone https://github.com/Jhostin0233F/Simulaci-n-.git
+   cd Simulaci-n-
+
+
+Instala las dependencias de Python
+
+
+bash   pip install pywebview
+
+
+(Solo Linux) Instala Tkinter, necesario para el módulo virus/virus.py:
+
+
+bash   sudo apt-get install python3-tk
+
+
+(Solo Linux) Dependencias adicionales de pywebview, si la ventana nativa no abre:
+
+
+bash   sudo apt-get install python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.0
+
+
+▶️ Cómo ejecutar el proyecto
+
+Opción A — Suite completa con ventana nativa (recomendado)
+
+Abre el menú principal con los 4 módulos dentro de una ventana de escritorio, con el puente Python activo para la Calculadora:
+
+bashpython principal.py
+
+Opción B — Solo el módulo Calculadora con motor Python
+
+bashpython main.py
+
+Opción C — Simulador de virus en escritorio (Tkinter)
+
+bashpython virus/virus.py
+
+Opción D — Navegar los módulos directamente en el navegador
+
+Sin backend de Python, simplemente abre en tu navegador:
+
+index.html
+
+y navega al módulo que quieras probar (Casino, Virus o Lobo funcionan de forma autónoma en el navegador; la Calculadora requiere el backend de Python para procesar los cálculos).
 ---
 
 ## 📁 Estructura Completa del Repositorio
